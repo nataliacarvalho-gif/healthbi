@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>HealthBI — Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --purple:#7C3AED;--purple-light:#EDE9FE;--purple-mid:#C4B5FD;
+  --blue:#3B82F6;--green:#10B981;--green-light:#ECFDF5;
+  --red:#EF4444;--red-light:#FEF2F2;--amber:#F59E0B;--amber-light:#FFFBEB;
+  --gray-50:#F9FAFB;--gray-100:#F3F4F6;--gray-200:#E5E7EB;
+  --text:#111827;--text-muted:#6B7280;--text-light:#9CA3AF;
+  --bg:#F8F9FC;--card:#FFFFFF;--border:#E5E7EB;
+  --radius:10px;--radius-lg:14px;--shadow-md:0 4px 12px rgba(0,0,0,.08);
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:14px}
+#sidebar{width:220px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sb-logo{padding:20px 18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.sb-logo-icon{width:32px;height:32px;background:var(--purple);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.sb-logo-text{font-size:13px;font-weight:600}.sb-logo-sub{font-size:10px;color:var(--text-muted)}
+.sb-section{padding:12px 10px 4px;font-size:10px;font-weight:600;color:var(--text-light);text-transform:uppercase;letter-spacing:.8px}
+.sb-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--text-muted);font-size:13px;margin:1px 8px;transition:all .15s}
+.sb-item:hover{background:var(--gray-50);color:var(--text)}
+.sb-item.active{background:var(--purple-light);color:var(--purple);font-weight:500}
+.sb-item i{font-size:17px}
+.sb-badge{margin-left:auto;background:var(--purple);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px}
+.sb-footer{margin-top:auto;padding:14px 10px;border-top:1px solid var(--border)}
+.sb-avatar{width:30px;height:30px;border-radius:50%;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--purple)}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.tb-title{font-size:15px;font-weight:600}.tb-sub{font-size:12px;color:var(--text-muted)}.tb-spacer{flex:1}
+.tb-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);font-size:12px;cursor:pointer;transition:all .15s}
+.tb-btn:hover{border-color:var(--purple);color:var(--purple)}
+.tb-btn-primary{background:var(--purple);color:#fff;border-color:var(--purple)}.tb-btn-primary:hover{background:#6D28D9;color:#fff}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.sync-dot.loading{background:var(--amber);animation:pulse .8s infinite}
+.sync-dot.error{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#content{flex:1;overflow-y:auto;padding:24px}
+.page{display:none}.page.active{display:block}
+#conn-banner{border-radius:10px;padding:11px 16px;display:flex;align-items:center;gap:10px;margin-bottom:20px;font-size:13px}
+#conn-banner.ok{background:#F0FDF4;border:1px solid #BBF7D0;color:#166534}
+#conn-banner.error{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B}
+#conn-banner.hidden{display:none}
+.filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filter-bar select{padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-size:12px;cursor:pointer}
+.filter-bar select:focus{outline:none;border-color:var(--purple)}
+.filter-label{font-size:12px;color:var(--text-muted);font-weight:500}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;position:relative;overflow:hidden;transition:box-shadow .2s}
+.kpi-card:hover{box-shadow:var(--shadow-md)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
+.kpi-card.purple::before{background:var(--purple)}.kpi-card.blue::before{background:var(--blue)}
+.kpi-card.green::before{background:var(--green)}.kpi-card.amber::before{background:var(--amber)}
+.kpi-label{font-size:11px;color:var(--text-muted);font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.kpi-value{font-size:26px;font-weight:700;line-height:1}.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.kpi-icon{position:absolute;right:14px;top:14px;font-size:22px;color:var(--gray-200)}
+.chart-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.chart-title{font-size:13px;font-weight:600}.chart-sub{font-size:11px;color:var(--text-muted)}
+.chart-badge{font-size:10px;padding:3px 9px;border-radius:20px;background:var(--purple-light);color:var(--purple);font-weight:500}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{font-size:12px;padding:9px 12px;border-bottom:1px solid var(--gray-100);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}tr:hover td{background:var(--gray-50)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500}
+.badge-green{background:var(--green-light);color:#059669}.badge-purple{background:var(--purple-light);color:var(--purple)}.badge-amber{background:var(--amber-light);color:#D97706}
+.rank-num{width:22px;height:22px;border-radius:50%;background:var(--purple-light);color:var(--purple);font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.progress-bar{height:5px;background:var(--gray-100);border-radius:10px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;border-radius:10px}
+.donut-legend{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.donut-legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.donut-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.heatmap-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:4px}
+.hm-cell{aspect-ratio:1;border-radius:3px}
+.hm-months{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-bottom:4px}
+.hm-month-label{font-size:9px;color:var(--text-light);text-align:center}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-label{font-size:12px;font-weight:500;color:var(--text-muted)}
+.form-input{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:var(--card);transition:border-color .15s}
+.form-input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(124,58,237,.08)}
+.form-input.auto-fill{background:#F5F3FF;border-color:var(--purple-mid)}
+.form-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:16px}
+.form-section-title{font-size:13px;font-weight:600;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.form-section-title i{color:var(--purple)}
+.calc-display{background:#F5F3FF;border:1px solid var(--purple-mid);border-radius:var(--radius);padding:14px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+.calc-item{text-align:center}.calc-label{font-size:10px;color:var(--text-muted);font-weight:500;text-transform:uppercase;margin-bottom:4px}
+.calc-val{font-size:16px;font-weight:700}
+.search-bar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.search-wrap{position:relative;flex:1}
+.search-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:16px}
+.search-wrap input{width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--card)}
+.search-wrap input:focus{outline:none;border-color:var(--purple)}
+.action-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;border:none}
+.btn-primary{background:var(--purple);color:#fff}.btn-primary:hover{background:#6D28D9}
+.btn-danger{background:var(--red-light);color:#DC2626}.btn-danger:hover{background:#FEE2E2}
+.btn-secondary{background:var(--gray-100);color:var(--text-muted)}.btn-secondary:hover{background:var(--gray-200)}
+.modal-bg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:200}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border-radius:var(--radius-lg);padding:24px;width:400px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:6px}.modal-sub{font-size:12px;color:var(--text-muted);margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+#toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:10px;font-size:13px;display:none;align-items:center;gap:8px;z-index:999;color:#fff}
+#toast.show{display:flex}#toast.success{background:#065F46}#toast.error-t{background:#991B1B}#toast.info{background:#1F2937}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-state i{font-size:36px;color:var(--gray-200);margin-bottom:10px;display:block}
+@media(max-width:900px){#sidebar{width:52px}.sb-item span,.sb-logo-text,.sb-logo-sub,.sb-badge,.sb-section{display:none}.sb-item{justify-content:center}.sb-logo{justify-content:center;padding:14px 10px}.chart-grid,.bottom-grid,.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav id="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon"><i class="ti ti-activity-heartbeat"></i></div>
+    <div><div class="sb-logo-text">HealthBI</div><div class="sb-logo-sub">Plano de Saúde</div></div>
+  </div>
+  <div class="sb-section">Principal</div>
+  <div class="sb-item active" onclick="nav('dashboard')" id="nav-dashboard"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></div>
+  <div class="sb-item" onclick="nav('cadastro')" id="nav-cadastro"><i class="ti ti-circle-plus"></i><span>Cadastro</span></div>
+  <div class="sb-item" onclick="nav('codigos')" id="nav-codigos"><i class="ti ti-code"></i><span>Gestão de Códigos</span><span class="sb-badge" id="badge-codigos">—</span></div>
+  <div class="sb-section">Sistema</div>
+  <div class="sb-item" onclick="window.open(SHEET_URL,'_blank')"><i class="ti ti-table"></i><span>Abrir Planilha</span></div>
+  <div class="sb-footer">
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 10px">
+      <div class="sb-avatar">AD</div>
+      <div><div style="font-size:12px;font-weight:500">Admin</div><div style="font-size:10px;color:var(--text-muted)">Gestor</div></div>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <header id="topbar">
+    <div>
+      <div class="tb-title" id="page-title">Dashboard Executivo</div>
+      <div class="tb-sub">Conectado ao Google Sheets</div>
+    </div>
+    <div class="tb-spacer"></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span style="font-size:11px;color:var(--text-muted)" id="sync-label">Conectando...</span>
+    </div>
+    <button class="tb-btn" onclick="sincronizar()"><i class="ti ti-refresh"></i> Atualizar</button>
+    <button class="tb-btn tb-btn-primary" onclick="nav('cadastro')"><i class="ti ti-plus"></i> Novo</button>
+  </header>
+
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <div id="conn-banner" class="hidden"></div>
+      <div class="filter-bar">
+        <span class="filter-label"><i class="ti ti-filter" style="font-size:14px;vertical-align:-2px"></i> Filtros:</span>
+        <select id="f-mes" onchange="applyFilters()">
+          <option value="">Todos os meses</option>
+          <option value="1">Jan</option><option value="2">Fev</option><option value="3">Mar</option>
+          <option value="4">Abr</option><option value="5">Mai</option><option value="6">Jun</option>
+          <option value="7">Jul</option><option value="8">Ago</option><option value="9">Set</option>
+          <option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option>
+        </select>
+        <select id="f-ano" onchange="applyFilters()">
+          <option value="">Todos os anos</option>
+          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+          <option value="2024">2024</option>
+          <option value="2023">2023</option>
+        </select>
+        <select id="f-prestador" onchange="applyFilters()"><option value="">Todos prestadores</option></select>
+        <select id="f-etiologia" onchange="applyFilters()"><option value="">Todas etiologias</option></select>
+        <select id="f-tipo" onchange="applyFilters()"><option value="">Todos os tipos</option></select>
+        <select id="f-tempo" onchange="applyFilters()"><option value="">Todos os tempos</option></select>
+        <button class="tb-btn" onclick="resetFilters()"><i class="ti ti-refresh"></i> Limpar</button>
+      </div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Evolução Mensal — Custo Evitado</div><div class="chart-sub">Acumulado por mês</div></div><span class="chart-badge">Line</span></div>
+          <div style="position:relative;height:220px"><canvas id="chartLine"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Etiologias</div><div class="chart-sub">Distribuição</div></div><span class="chart-badge">Donut</span></div>
+          <div style="position:relative;height:150px"><canvas id="chartDonut"></canvas></div>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+      </div>
+      <div class="bottom-grid">
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Custo Evitado por Prestador</div></div><span class="chart-badge">Bar</span></div>
+          <div style="position:relative;height:220px"><canvas id="chartBar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Distribuição por Tempo</div></div><span class="chart-badge">Bar</span></div>
+          <div style="position:relative;height:220px"><canvas id="chartTempo"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-top:16px">
+        <div class="chart-header"><div class="chart-title">Top 5 Procedimentos</div></div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Procedimento</th><th>Qtd</th><th>Custo Evitado</th></tr></thead><tbody id="top5-table"></tbody></table></div>
+      </div>
+      <div class="chart-card" style="margin-top:16px">
+        <div class="chart-header"><div><div class="chart-title">Atividade por Mês</div><div class="chart-sub">Beneficiários únicos</div></div></div>
+        <div class="hm-months" id="hm-months"></div>
+        <div class="heatmap-grid" id="heatmap"></div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--text-muted)">
+          <span>Menor</span>
+          <div style="display:flex;gap:2px">
+            <div style="width:12px;height:12px;border-radius:2px;background:#F3F4F6"></div>
+            <div style="width:12px;height:12px;border-radius:2px;background:#DDD6FE"></div>
+            <div style="width:12px;height:12px;border-radius:2px;background:#A78BFA"></div>
+            <div style="width:12px;height:12px;border-radius:2px;background:#7C3AED"></div>
+          </div>
+          <span>Maior</span>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-top:16px">
+        <div class="chart-header"><div class="chart-title">Beneficiários por Prestador</div></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Prestador</th><th>Beneficiários</th><th>Tratamentos</th><th>Custo Inicial</th><th>Custo Final</th><th>Custo Evitado</th><th>% Evitado</th></tr></thead><tbody id="prestador-table"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CADASTRO -->
+    <section class="page" id="page-cadastro">
+      <div class="form-section">
+        <div class="form-section-title"><i class="ti ti-user"></i> Dados do Beneficiário</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Nome do Paciente *</label><input class="form-input" id="f-nome" type="text" placeholder="Ex: Maria Silva"></div>
+          <div class="form-group"><label class="form-label">Número da Guia *</label><input class="form-input" id="f-guia" type="text" placeholder="Ex: 2024001234"></div>
+          <div class="form-group"><label class="form-label">Tipo *</label><select class="form-input" id="f-tipo-trat"><option value="">Selecione...</option></select></div>
+          <div class="form-group"><label class="form-label">Etiologia</label><select class="form-input" id="f-etiologia-cad"><option value="">Selecione...</option></select></div>
+          <div class="form-group"><label class="form-label">Prestador *</label><select class="form-input" id="f-prestador-cad"><option value="">Selecione...</option></select></div>
+          <div class="form-group"><label class="form-label">Tempo de Tratamento *</label><select class="form-input" id="f-tempo-cad"><option value="">Selecione...</option></select></div>
+          <div class="form-group"><label class="form-label">Mês</label>
+            <select class="form-input" id="f-mes-cad">
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+              <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+              <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Ano</label><select class="form-input" id="f-ano-cad">          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+          <option value="2024">2024</option>
+          <option value="2023">2023</option></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title"><i class="ti ti-file-medical"></i> Dados do Procedimento</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Código *</label><input class="form-input" id="f-codigo" type="text" placeholder="Digite o código..." oninput="lookupCodigo(this.value)"></div>
+          <div class="form-group"><label class="form-label">Descrição</label><input class="form-input auto-fill" id="f-descricao" type="text" placeholder="Preenchido automaticamente" readonly></div>
+          <div class="form-group"><label class="form-label">Valor Unitário (R$)</label><input class="form-input auto-fill" id="f-valor-unit" type="number" step="0.01" oninput="calcularCustos()"></div>
+          <div class="form-group"><label class="form-label">QTD Solicitada</label><input class="form-input" id="f-qtd-sol" type="number" oninput="calcularCustos()"></div>
+          <div class="form-group"><label class="form-label">QTD Autorizada</label><input class="form-input" id="f-qtd-aut" type="number" oninput="calcularCustos()"></div>
+          <div class="form-group"><label class="form-label">Custo Inicial (R$)</label><input class="form-input" id="f-custo-ini" type="number" step="0.01" oninput="calcularCustos()"></div>
+        </div>
+        <div class="calc-display">
+          <div class="calc-item"><div class="calc-label">Custo Final</div><div class="calc-val" style="color:var(--blue)" id="calc-final">R$ 0,00</div></div>
+          <div class="calc-item"><div class="calc-label">Custo Evitado</div><div class="calc-val" style="color:var(--green)" id="calc-evitado">R$ 0,00</div></div>
+          <div class="calc-item"><div class="calc-label">% Economia</div><div class="calc-val" style="color:var(--purple)" id="calc-pct">0%</div></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:flex-end;margin-bottom:24px">
+        <button class="action-btn btn-secondary" onclick="limparForm()"><i class="ti ti-x"></i> Limpar</button>
+        <button class="action-btn btn-primary" id="btn-salvar" onclick="salvarCadastro()"><i class="ti ti-device-floppy"></i> Salvar Tratamento</button>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Registros <span id="total-registros" class="chart-badge" style="margin-left:8px">0</span></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Nome</th><th>Prestador</th><th>Etiologia</th><th>Tipo</th><th>Mês/Ano</th><th>C. Evitado</th><th></th></tr></thead><tbody id="registros-table"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- CÓDIGOS -->
+    <section class="page" id="page-codigos">
+      <div class="search-bar">
+        <div class="search-wrap"><i class="ti ti-search"></i><input type="text" id="busca-codigo" placeholder="Buscar código ou descrição..." oninput="renderCodigos()"></div>
+        <button class="action-btn btn-primary" onclick="openModalCodigo()"><i class="ti ti-plus"></i> Novo Código</button>
+        <button class="action-btn btn-secondary" onclick="sincronizarCodigos()"><i class="ti ti-refresh"></i> Sincronizar</button>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div><div class="chart-title">Tabela de Códigos</div><div class="chart-sub" id="codigos-count">Carregando...</div></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descrição</th><th>Valor (R$)</th><th>Ações</th></tr></thead><tbody id="codigos-table"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal-bg" id="modal-codigo">
+  <div class="modal">
+    <div class="modal-title" id="modal-codigo-title">Novo Código</div>
+    <div class="modal-sub">Preencha os dados do procedimento.</div>
+    <div class="form-group" style="margin-bottom:12px"><label class="form-label">Código *</label><input class="form-input" id="mc-codigo" type="text"></div>
+    <div class="form-group" style="margin-bottom:12px"><label class="form-label">Descrição *</label><input class="form-input" id="mc-descricao" type="text"></div>
+    <div class="form-group"><label class="form-label">Valor (R$) *</label><input class="form-input" id="mc-valor" type="number" step="0.01"></div>
+    <div class="modal-actions">
+      <button class="action-btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="action-btn btn-primary" id="btn-salvar-codigo" onclick="salvarCodigo()"><i class="ti ti-check"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="modal-del">
+  <div class="modal">
+    <div class="modal-title">Confirmar Exclusão</div>
+    <div class="modal-sub">Tem certeza? Esta ação não pode ser desfeita.</div>
+    <div class="modal-actions">
+      <button class="action-btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="action-btn" style="background:#EF4444;color:#fff" id="confirm-del-btn">Excluir</button>
+    </div>
+  </div>
+</div>
+<div id="toast"><i class="ti ti-check"></i><span id="toast-msg"></span></div>
+
+<script>
+// ═══════════════════════════
+// CONFIGURAÇÃO
+// ═══════════════════════════
+var API       = "https://script.google.com/macros/s/AKfycbxPeFUoQkeVBoTtYSKCe3R84aHyIA8yBdG_roIDKFGgWThIVVjzHVAXMRZ1lwFe63vY/exec";
+var SHEET_URL = "https://docs.google.com/spreadsheets/d/1mPRD9_8bRX-yoDXfr2QAc68ficCY9Vf-vqIPejubv0s";
+var MESES     = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+// ── ENUMS — fonte da verdade no frontend ──────────
+var ENUMS = {
+  tipos:      ["Regular","Liminar","Excepcionalidade"],
+  tempos:     ["MENOR QUE 3 MESES","MAIOR QUE 3 MESES","MAIOR QUE 6 MESES",
+               "MAIOR QUE 1 ANO","MAIOR QUE 2 ANOS","3 ANOS OU MAIS","MAIOR QUE 4 ANOS"],
+  etiologias: ["LPP","VENOSA","ARTERIAL","MISTA","DEISCÊNCIA","DPRDM",
+               "ABCESSO","ONCO + ARTERIAL","PÓS TRAUMA","PÓS OPERATÓRIO"],
+  prestadores:["HSI","CEAVE","PROHOPE","HOSP. PERPETUO SOCORRO","HP","HIPERMED",
+               "CENTRO DE MEDICINA HIPERBARICA","HOSPITAL DA CIDADE",
+               "HOSPITAL AGNUS DEI","INCAR","HCA","HOSPITAL SANTA HELENA"]
+};
+
+var tratamentos = [], codigos = [], charts = {}, editingCodigoId = null;
+
+// Normaliza para comparação: trim + uppercase
+function norm(v){ return String(v||'').trim().toUpperCase(); }
+
+// ── JSONP ──────────────────────────────────────────
+function apiGet(params, tent) {
+  tent = tent || 1;
+  return new Promise(function(resolve, reject) {
+    var cb    = '_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    var p     = Object.assign({}, params, {callback: cb});
+    var qs    = Object.keys(p).map(function(k){ return encodeURIComponent(k)+'='+encodeURIComponent(p[k]); }).join('&');
+    var el    = document.createElement('script');
+    var done  = false;
+    var limit = tent === 1 ? 20000 : 30000;
+    var timer = setTimeout(function(){
+      if(done) return; done=true; cleanup();
+      if(tent<3){ apiGet(params,tent+1).then(resolve).catch(reject); }
+      else { reject(new Error('Timeout. Verifique se o Web App está publicado como "Qualquer pessoa".')); }
+    }, limit);
+    function cleanup(){ clearTimeout(timer); delete window[cb]; if(el.parentNode) el.remove(); }
+    window[cb] = function(data){ if(done) return; done=true; cleanup(); resolve(data); };
+    el.onerror = function(){
+      if(done) return; done=true; cleanup();
+      if(tent<3){ apiGet(params,tent+1).then(resolve).catch(reject); }
+      else { reject(new Error('Erro de rede')); }
+    };
+    el.src = API + '?' + qs;
+    document.head.appendChild(el);
+  });
+}
+function apiPost(body){ return apiGet({action:body.action, data:JSON.stringify(body.data||{})}); }
+
+// ── STATUS ─────────────────────────────────────────
+function setSyncStatus(state, label){
+  document.getElementById('sync-dot').className='sync-dot'+(state==='loading'?' loading':state==='error'?' error':'');
+  document.getElementById('sync-label').textContent=label;
+}
+function showBanner(msg, type){
+  var b=document.getElementById('conn-banner');
+  b.className=type||'ok';
+  b.innerHTML='<i class="ti ti-'+(type==='error'?'alert-circle':'check-circle')+'" style="font-size:16px"></i> '+msg;
+  setTimeout(function(){ b.classList.add('hidden'); },5000);
+}
+
+// ── NAVEGAÇÃO ──────────────────────────────────────
+var pageTitles={dashboard:'Dashboard Executivo',cadastro:'Cadastro de Tratamento',codigos:'Gestão de Códigos'};
+function nav(p){
+  document.querySelectorAll('.page').forEach(function(el){ el.classList.remove('active'); });
+  document.querySelectorAll('.sb-item').forEach(function(el){ el.classList.remove('active'); });
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  document.getElementById('page-title').textContent=pageTitles[p];
+  if(p==='dashboard') renderDashboard();
+  if(p==='cadastro')  { renderRegistrosTable(); }
+  if(p==='codigos')   renderCodigos();
+}
+
+// ── POPULAR SELECTS COM ENUMS ──────────────────────
+function popularSelects(){
+  // Formulário de cadastro
+  popularSelect('f-tipo-trat',    ENUMS.tipos);
+  popularSelect('f-etiologia-cad',ENUMS.etiologias);
+  popularSelect('f-prestador-cad',ENUMS.prestadores);
+  popularSelect('f-tempo-cad',    ENUMS.tempos);
+  // Filtros do dashboard
+  popularSelectFiltro('f-prestador', ENUMS.prestadores, 'Todos prestadores');
+  popularSelectFiltro('f-etiologia', ENUMS.etiologias,  'Todas etiologias');
+  popularSelectFiltro('f-tipo',      ENUMS.tipos,        'Todos os tipos');
+  popularSelectFiltro('f-tempo',     ENUMS.tempos,       'Todos os tempos');
+}
+function popularSelect(id, lista){
+  var sel=document.getElementById(id);
+  var cur=sel.value;
+  sel.innerHTML='<option value="">Selecione...</option>';
+  lista.forEach(function(v){ var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o); });
+  if(cur) sel.value=cur;
+}
+function popularSelectFiltro(id, lista, placeholder){
+  var sel=document.getElementById(id);
+  var cur=sel.value;
+  sel.innerHTML='<option value="">'+placeholder+'</option>';
+  lista.forEach(function(v){ var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o); });
+  if(cur) sel.value=cur;
+}
+
+// ── CARREGAR DADOS ─────────────────────────────────
+function carregarTratamentos(){
+  setSyncStatus('loading','Sincronizando...');
+  var f=getFilters();
+  var p={action:'getTratamentos'};
+  if(f.mes)       p.mes       =f.mes;
+  if(f.ano)       p.ano       =f.ano;
+  if(f.prestador) p.prestador =f.prestador;
+  if(f.etiologia) p.etiologia =f.etiologia;
+  if(f.tipo)      p.tipo      =f.tipo;
+  if(f.tempo)     p.tempo     =f.tempo;
+  return apiGet(p).then(function(data){
+    if(data.error) throw new Error(data.error);
+    tratamentos=data.tratamentos||[];
+    setSyncStatus('ok','Sincronizado · '+tratamentos.length+' registros');
+    showBanner(tratamentos.length+' registros carregados do Google Sheets');
+  }).catch(function(e){
+    setSyncStatus('error','Erro de conexão');
+    showBanner('Falha: '+e.message,'error');
+  });
+}
+
+function carregarCodigos(){
+  return apiGet({action:'getCodigos'}).then(function(data){
+    if(data.error) throw new Error(data.error);
+    codigos=data.codigos||[];
+    document.getElementById('badge-codigos').textContent=codigos.length;
+  }).catch(function(e){ console.warn('Codigos:',e.message); });
+}
+
+// ── FILTROS ────────────────────────────────────────
+function getFilters(){
+  return {
+    mes:       document.getElementById('f-mes').value,
+    ano:       document.getElementById('f-ano').value,
+    prestador: document.getElementById('f-prestador').value,
+    etiologia: document.getElementById('f-etiologia').value,
+    tipo:      document.getElementById('f-tipo').value,
+    tempo:     document.getElementById('f-tempo').value,
+  };
+}
+function filterData(data){
+  var f=getFilters();
+  return data.filter(function(d){
+    return (!f.mes       || String(d.mes)===f.mes) &&
+           (!f.ano       || String(d.ano)===f.ano) &&
+           (!f.prestador || norm(d.prestador)===norm(f.prestador)) &&
+           (!f.etiologia || norm(d.etiologia)===norm(f.etiologia)) &&
+           (!f.tipo      || norm(d.tipo)     ===norm(f.tipo)) &&
+           (!f.tempo     || norm(d.tempo)    ===norm(f.tempo));
+  });
+}
+function applyFilters(){ carregarTratamentos().then(function(){ renderDashboard(); }); }
+function resetFilters(){
+  ['f-mes','f-prestador','f-etiologia','f-tipo','f-tempo'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('f-ano').value='2026';
+  carregarTratamentos().then(function(){ renderDashboard(); });
+}
+function sincronizar(){ Promise.all([carregarTratamentos(),carregarCodigos()]).then(function(){ renderDashboard(); showToast('Dados atualizados!','success'); }); }
+function sincronizarCodigos(){ carregarCodigos().then(function(){ renderCodigos(); showToast('Códigos sincronizados!','success'); }); }
+
+// ── DASHBOARD ──────────────────────────────────────
+var fmtBRL=function(v){ return 'R$ '+Math.round(v).toLocaleString('pt-BR'); };
+
+function renderDashboard(){
+  var data=filterData(tratamentos);
+  if(!tratamentos.length){
+    document.getElementById('kpi-grid').innerHTML='<div class="empty-state" style="grid-column:1/-1"><i class="ti ti-database-off"></i><div>Planilha vazia ou sem conexão.</div><div style="font-size:11px;margin-top:4px">Cadastre tratamentos ou clique em Atualizar.</div></div>';
+  } else { renderKPIs(data); }
+  renderLineChart(data); renderDonutChart(data); renderBarChart(data);
+  renderTempoChart(data); renderTop5(data); renderPrestadorTable(data); renderHeatmap(data);
+}
+
+function renderKPIs(data){
+  var uniq =Array.from(new Set(data.map(function(d){ return d.nome; })));
+  var total=data.reduce(function(s,d){ return s+d.custoEvitado; },0);
+  var sol  =data.reduce(function(s,d){ return s+d.qtdSol; },0);
+  var aut  =data.reduce(function(s,d){ return s+d.qtdAut; },0);
+  var pct  =sol?Math.round(aut/sol*100):0;
+  var byP  ={};
+  data.forEach(function(d){ byP[d.prestador]=(byP[d.prestador]||0)+d.custoEvitado; });
+  var topArr=Object.entries(byP).sort(function(a,b){ return b[1]-a[1]; });
+  var top=topArr[0]||['—',0];
+  var kpis=[
+    {cls:'purple',icon:'ti-users',            label:'Beneficiários em Tratamento',val:uniq.length,                             sub:'pacientes únicos'},
+    {cls:'green', icon:'ti-coin',              label:'Custo Evitado Total',        val:fmtBRL(total),                           sub:'acumulado no período'},
+    {cls:'blue',  icon:'ti-user-dollar',       label:'Custo Evitado / Benef.',     val:fmtBRL(uniq.length?total/uniq.length:0), sub:'média por beneficiário'},
+    {cls:'amber', icon:'ti-building-hospital', label:'Top Prestador',              val:top[0],                                  sub:fmtBRL(top[1])+' evitado',sm:true},
+    {cls:'green', icon:'ti-chart-pie',         label:'% Autorização Média',        val:pct+'%',                                 sub:'qtd autorizada / solicitada'},
+    {cls:'purple',icon:'ti-list',              label:'Total de Tratamentos',       val:data.length,                             sub:uniq.length+' beneficiários únicos'},
+  ];
+  document.getElementById('kpi-grid').innerHTML=kpis.map(function(k){
+    return '<div class="kpi-card '+k.cls+'"><i class="ti '+k.icon+' kpi-icon"></i><div class="kpi-label">'+k.label+'</div><div class="kpi-value" style="'+(k.sm?'font-size:14px;margin-top:4px':'')+'">'+k.val+'</div><div class="kpi-sub">'+k.sub+'</div></div>';
+  }).join('');
+}
+
+function destroyChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+function renderLineChart(data){
+  destroyChart('line');
+  var byM=Array(12).fill(0);
+  data.forEach(function(d){ if(d.mes>=1&&d.mes<=12) byM[d.mes-1]+=d.custoEvitado; });
+  charts['line']=new Chart(document.getElementById('chartLine'),{
+    type:'line',
+    data:{labels:MESES,datasets:[{data:byM.map(function(v){ return Math.round(v); }),borderColor:'#7C3AED',backgroundColor:'rgba(124,58,237,.08)',fill:true,tension:.4,pointBackgroundColor:'#7C3AED',pointRadius:4,borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(v){ return 'R$ '+Math.round(v.raw).toLocaleString('pt-BR'); }}}}},scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:11},color:'#9CA3AF',autoSkip:false}},y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:11},color:'#9CA3AF',callback:function(v){ return 'R$'+Math.round(v/1000)+'k'; }}}}
+  });
+}
+
+function renderDonutChart(data){
+  destroyChart('donut');
+  var byE={};
+  data.forEach(function(d){ if(d.etiologia) byE[d.etiologia]=(byE[d.etiologia]||0)+1; });
+  var labels=Object.keys(byE), vals=Object.values(byE);
+  var tot=vals.reduce(function(s,v){ return s+v; },0);
+  var colors=['#7C3AED','#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6','#EC4899','#06B6D4','#84CC16','#F97316'];
+  charts['donut']=new Chart(document.getElementById('chartDonut'),{
+    type:'doughnut',
+    data:{labels:labels,datasets:[{data:vals,backgroundColor:colors.slice(0,labels.length),borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(v){ return v.label+': '+Math.round(v.raw/tot*100)+'%'; }}}}}
+  });
+  document.getElementById('donut-legend').innerHTML=labels.map(function(l,i){
+    return '<div class="donut-legend-item"><div class="donut-dot" style="background:'+colors[i]+'"></div><span style="flex:1">'+l+'</span><span style="font-weight:500;color:var(--text-muted)">'+(tot?Math.round(vals[i]/tot*100):0)+'%</span></div>';
+  }).join('');
+}
+
+function renderBarChart(data){
+  destroyChart('bar');
+  var byP={};
+  data.forEach(function(d){ if(d.prestador) byP[d.prestador]=(byP[d.prestador]||0)+d.custoEvitado; });
+  var sorted=Object.entries(byP).sort(function(a,b){ return b[1]-a[1]; }).slice(0,8);
+  charts['bar']=new Chart(document.getElementById('chartBar'),{
+    type:'bar',
+    data:{labels:sorted.map(function(e){ return e[0]; }),datasets:[{data:sorted.map(function(e){ return Math.round(e[1]); }),backgroundColor:'rgba(124,58,237,.75)',borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(v){ return 'R$ '+Math.round(v.raw).toLocaleString('pt-BR'); }}}}},scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:10},color:'#9CA3AF',callback:function(v){ return 'R$'+Math.round(v/1000)+'k'; }}},y:{grid:{display:false},ticks:{font:{size:10},color:'#9CA3AF'}}}
+  });
+}
+
+function renderTempoChart(data){
+  destroyChart('tempo');
+  var byT={};
+  ENUMS.tempos.forEach(function(t){ byT[t]=0; });
+  data.forEach(function(d){ if(d.tempo && byT.hasOwnProperty(d.tempo)) byT[d.tempo]++; });
+  var labels=Object.keys(byT), vals=Object.values(byT);
+  charts['tempo']=new Chart(document.getElementById('chartTempo'),{
+    type:'bar',
+    data:{labels:labels,datasets:[{data:vals,backgroundColor:'rgba(59,130,246,.75)',borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#9CA3AF',maxRotation:45}},y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:10},color:'#9CA3AF',stepSize:1}}}}
+  });
+}
+
+function renderTop5(data){
+  var byCod={};
+  data.forEach(function(d){ if(!byCod[d.codigo]) byCod[d.codigo]={desc:d.descricao||d.codigo,qtd:0,custo:0}; byCod[d.codigo].qtd++; byCod[d.codigo].custo+=d.custoEvitado; });
+  var top=Object.entries(byCod).sort(function(a,b){ return b[1].qtd-a[1].qtd; }).slice(0,5);
+  document.getElementById('top5-table').innerHTML=top.length?top.map(function(e,i){
+    return '<tr><td><span class="rank-num">'+(i+1)+'</span></td><td><div style="font-weight:500;font-size:12px">'+e[1].desc+'</div><div style="font-size:10px;color:var(--text-muted)">'+e[0]+'</div></td><td><strong>'+e[1].qtd+'</strong></td><td><span class="badge badge-green">'+fmtBRL(e[1].custo)+'</span></td></tr>';
+  }).join(''):'<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text-muted)">Sem dados</td></tr>';
+}
+
+function renderPrestadorTable(data){
+  var byP={};
+  data.forEach(function(d){
+    if(!byP[d.prestador]) byP[d.prestador]={benefs:new Set(),trat:0,ini:0,fin:0,ev:0};
+    byP[d.prestador].benefs.add(d.nome); byP[d.prestador].trat++;
+    byP[d.prestador].ini+=d.custoIni; byP[d.prestador].fin+=d.custoFin; byP[d.prestador].ev+=d.custoEvitado;
+  });
+  document.getElementById('prestador-table').innerHTML=Object.entries(byP).sort(function(a,b){ return b[1].ev-a[1].ev; }).map(function(e){
+    var p=e[0],v=e[1],pct=v.ini?Math.round(v.ev/v.ini*100):0;
+    return '<tr><td><strong>'+p+'</strong></td><td>'+v.benefs.size+'</td><td>'+v.trat+'</td><td style="color:var(--text-muted)">'+fmtBRL(v.ini)+'</td><td style="color:var(--text-muted)">'+fmtBRL(v.fin)+'</td><td><strong style="color:var(--green)">'+fmtBRL(v.ev)+'</strong></td><td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:60px"><div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%;background:var(--green)"></div></div></div><span style="font-size:11px;font-weight:600;color:var(--green)">'+pct+'%</span></div></td></tr>';
+  }).join('');
+}
+
+function renderHeatmap(data){
+  var byM=Array(12).fill(0);
+  MESES.forEach(function(_,i){ byM[i]=new Set(data.filter(function(d){ return d.mes===i+1; }).map(function(d){ return d.nome; })).size; });
+  var maxV=Math.max.apply(null,byM.concat([1]));
+  var colors=['#F3F4F6','#DDD6FE','#A78BFA','#7C3AED'];
+  document.getElementById('hm-months').innerHTML=MESES.map(function(m){ return '<div class="hm-month-label">'+m+'</div>'; }).join('');
+  document.getElementById('heatmap').innerHTML=byM.map(function(v,i){ var ci=v===0?0:Math.min(3,Math.ceil(v/maxV*3)); return '<div class="hm-cell" style="background:'+colors[ci]+'" title="'+MESES[i]+': '+v+' benef."></div>'; }).join('');
+}
+
+// ── CADASTRO ───────────────────────────────────────
+function lookupCodigo(val){
+  var c=codigos.find(function(x){ return x.codigo===val.trim(); });
+  if(c){ document.getElementById('f-descricao').value=c.descricao; document.getElementById('f-valor-unit').value=c.valor; calcularCustos(); }
+}
+function calcularCustos(){
+  var val=parseFloat(document.getElementById('f-valor-unit').value)||0;
+  var sol=parseInt(document.getElementById('f-qtd-sol').value)||0;
+  var aut=parseInt(document.getElementById('f-qtd-aut').value)||0;
+  var ini=parseFloat(document.getElementById('f-custo-ini').value)||(val*sol);
+  var fin=val*aut,ev=ini-fin,pct=ini?Math.round(ev/ini*100):0;
+  if(!document.getElementById('f-custo-ini').value&&sol&&val) document.getElementById('f-custo-ini').value=(val*sol).toFixed(2);
+  document.getElementById('calc-final').textContent=fmtBRL(fin);
+  document.getElementById('calc-evitado').textContent=fmtBRL(ev);
+  document.getElementById('calc-pct').textContent=pct+'%';
+}
+function salvarCadastro(){
+  var nome=document.getElementById('f-nome').value.trim();
+  var guia=document.getElementById('f-guia').value.trim();
+  var codigo=document.getElementById('f-codigo').value.trim();
+  if(!nome||!guia||!codigo){ showToast('Preencha os campos obrigatórios (*)','error-t'); return; }
+  var val=parseFloat(document.getElementById('f-valor-unit').value)||0;
+  var sol=parseInt(document.getElementById('f-qtd-sol').value)||0;
+  var aut=parseInt(document.getElementById('f-qtd-aut').value)||0;
+  var ini=parseFloat(document.getElementById('f-custo-ini').value)||(val*sol);
+  var btn=document.getElementById('btn-salvar');
+  btn.disabled=true; btn.innerHTML='<i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Salvando...';
+  apiPost({action:'saveTratamento',data:{
+    nome:nome, guia:guia,
+    tipo:      document.getElementById('f-tipo-trat').value||'',
+    mes:       parseInt(document.getElementById('f-mes-cad').value),
+    ano:       parseInt(document.getElementById('f-ano-cad').value),
+    tempo:     document.getElementById('f-tempo-cad').value||'',
+    etiologia: document.getElementById('f-etiologia-cad').value||'',
+    prestador: document.getElementById('f-prestador-cad').value||'',
+    codigo:    codigo,
+    descricao: document.getElementById('f-descricao').value,
+    valor:val, qtdSolicitada:sol, qtdAutorizada:aut,
+    custoInicial:ini, custoFinal:val*aut, custoEvitado:ini-(val*aut)
+  }}).then(function(res){
+    if(res.error) throw new Error(res.error);
+    showToast('Salvo no Google Sheets!','success');
+    limparForm(); return carregarTratamentos();
+  }).then(function(){ renderRegistrosTable(); })
+  .catch(function(e){ showToast('Erro: '+e.message,'error-t'); })
+  .finally(function(){ btn.disabled=false; btn.innerHTML='<i class="ti ti-device-floppy"></i> Salvar Tratamento'; });
+}
+function limparForm(){
+  ['f-nome','f-guia','f-codigo','f-descricao','f-valor-unit','f-qtd-sol','f-qtd-aut','f-custo-ini'].forEach(function(id){ document.getElementById(id).value=''; });
+  ['f-tipo-trat','f-etiologia-cad','f-prestador-cad','f-tempo-cad'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('calc-final').textContent='R$ 0,00';
+  document.getElementById('calc-evitado').textContent='R$ 0,00';
+  document.getElementById('calc-pct').textContent='0%';
+}
+function renderRegistrosTable(){
+  document.getElementById('total-registros').textContent=tratamentos.length;
+  var recent=tratamentos.slice().reverse().slice(0,30);
+  document.getElementById('registros-table').innerHTML=recent.length?recent.map(function(d){
+    return '<tr><td><strong>'+d.nome+'</strong></td><td>'+d.prestador+'</td><td>'+d.etiologia+'</td><td><span class="badge badge-purple">'+d.tipo+'</span></td><td>'+MESES[(d.mes||1)-1]+'/'+d.ano+'</td><td><strong style="color:var(--green)">'+fmtBRL(d.custoEvitado)+'</strong></td><td><button class="action-btn btn-danger" style="padding:4px 8px;font-size:11px" onclick="excluirTratamento(\''+d.id+'\')"><i class="ti ti-trash"></i></button></td></tr>';
+  }).join(''):'<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">Nenhum registro ainda.</td></tr>';
+}
+function excluirTratamento(id){
+  apiPost({action:'deleteTratamento',data:{id:id}})
+  .then(function(res){ if(res.error) throw new Error(res.error); return carregarTratamentos(); })
+  .then(function(){ renderRegistrosTable(); showToast('Registro removido','success'); })
+  .catch(function(e){ showToast('Erro: '+e.message,'error-t'); });
+}
+
+// ── CÓDIGOS ────────────────────────────────────────
+function renderCodigos(){
+  var busca=document.getElementById('busca-codigo').value.toLowerCase();
+  var filtered=codigos.filter(function(c){ return c.codigo.toLowerCase().includes(busca)||c.descricao.toLowerCase().includes(busca); });
+  document.getElementById('codigos-count').textContent=filtered.length+' procedimentos cadastrados';
+  document.getElementById('codigos-table').innerHTML=filtered.length?filtered.map(function(c){
+    return '<tr><td><span class="badge badge-purple">'+c.codigo+'</span></td><td><strong>'+c.descricao+'</strong></td><td><strong>R$ '+Number(c.valor).toFixed(2)+'</strong></td><td style="display:flex;gap:6px"><button class="action-btn btn-secondary" style="padding:5px 9px;font-size:11px" onclick="editarCodigo(\''+c.codigo+'\')"><i class="ti ti-edit"></i></button><button class="action-btn btn-danger" style="padding:5px 9px;font-size:11px" onclick="confirmarDelCodigo(\''+c.codigo+'\')"><i class="ti ti-trash"></i></button></td></tr>';
+  }).join(''):'<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted)">Nenhum código encontrado.</td></tr>';
+}
+function openModalCodigo(cod){
+  editingCodigoId=cod||null;
+  document.getElementById('modal-codigo-title').textContent=cod?'Editar Código':'Novo Código';
+  if(cod){ var c=codigos.find(function(x){ return x.codigo===cod; }); if(c){ document.getElementById('mc-codigo').value=c.codigo; document.getElementById('mc-descricao').value=c.descricao; document.getElementById('mc-valor').value=c.valor; document.getElementById('mc-codigo').readOnly=true; } }
+  else { ['mc-codigo','mc-descricao','mc-valor'].forEach(function(id){ document.getElementById(id).value=''; }); document.getElementById('mc-codigo').readOnly=false; }
+  document.getElementById('modal-codigo').classList.add('open');
+}
+function editarCodigo(cod){ openModalCodigo(cod); }
+function salvarCodigo(){
+  var codigo=document.getElementById('mc-codigo').value.trim();
+  var descricao=document.getElementById('mc-descricao').value.trim();
+  var valor=parseFloat(document.getElementById('mc-valor').value);
+  if(!codigo||!descricao||isNaN(valor)){ showToast('Preencha todos os campos','error-t'); return; }
+  var btn=document.getElementById('btn-salvar-codigo'); btn.disabled=true;
+  apiPost({action:editingCodigoId?'updateCodigo':'saveCodigo',data:{codigo:codigo,descricao:descricao,valor:valor}})
+  .then(function(res){ if(res.error) throw new Error(res.error); showToast(editingCodigoId?'Código atualizado!':'Código adicionado!','success'); closeModal(); return carregarCodigos(); })
+  .then(function(){ renderCodigos(); })
+  .catch(function(e){ showToast('Erro: '+e.message,'error-t'); })
+  .finally(function(){ btn.disabled=false; });
+}
+function confirmarDelCodigo(cod){
+  document.getElementById('confirm-del-btn').onclick=function(){
+    apiPost({action:'deleteCodigo',data:{codigo:cod}})
+    .then(function(res){ if(res.error) throw new Error(res.error); closeModal(); return carregarCodigos(); })
+    .then(function(){ renderCodigos(); showToast('Código removido','success'); })
+    .catch(function(e){ showToast('Erro: '+e.message,'error-t'); });
+  };
+  document.getElementById('modal-del').classList.add('open');
+}
+function closeModal(){ document.querySelectorAll('.modal-bg').forEach(function(m){ m.classList.remove('open'); }); }
+document.querySelectorAll('.modal-bg').forEach(function(bg){ bg.addEventListener('click',function(e){ if(e.target===bg) closeModal(); }); });
+
+// ── TOAST ──────────────────────────────────────────
+var _tt;
+function showToast(msg,type){ clearTimeout(_tt); var t=document.getElementById('toast'); document.getElementById('toast-msg').textContent=msg; t.className='show '+(type||'info'); _tt=setTimeout(function(){ t.classList.remove('show'); },3200); }
+
+// ── AUTO-REFRESH a cada 60 segundos ───────────────
+setInterval(function(){
+  carregarTratamentos().then(function(){
+    var p=document.querySelector('.page.active');
+    if(p && p.id==='page-dashboard') renderDashboard();
+    if(p && p.id==='page-cadastro')  renderRegistrosTable();
+  });
+}, 60000);
+
+// ── INIT ───────────────────────────────────────────
+popularSelects();
+setSyncStatus('loading','Conectando...');
+Promise.all([carregarCodigos(), carregarTratamentos()]).then(function(){
+  renderDashboard();
+});
+</script>
+</body>
+</html>
