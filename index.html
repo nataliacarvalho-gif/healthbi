@@ -392,8 +392,13 @@ function nav(p){
   document.getElementById('nav-'+p).classList.add('active');
   document.getElementById('page-title').textContent=pageTitles[p];
   if(p==='dashboard') renderDashboard();
-  if(p==='cadastro')  { renderRegistrosTable(); }
-  if(p==='codigos')   renderCodigos();
+  if(p==='cadastro'){
+    // Inicializa procedimentos se ainda não foi feito
+    var lista = document.getElementById('procedimentos-lista');
+    if(lista && lista.children.length === 0){ procIdSeq=0; adicionarProcedimento(); }
+    renderRegistrosTable();
+  }
+  if(p==='codigos') renderCodigos();
 }
 
 // ── POPULAR SELECTS COM ENUMS ──────────────────────
